@@ -68,6 +68,35 @@ namespace Core_BetterPenetration
 
         internal const ControllerOptions.AutoTarget DefaultDanAutoTarget = ControllerOptions.AutoTarget.Off;
 
+
+        internal ControllerOptions.AutoTarget GetDefaultAutoTargetFromConfig()
+        {
+#if STUDIO && KKS
+            UnityEngine.Debug.Log($"BetterPenetration: GetDefaultAutoTargetFromConfig called for {(ChaControl.sex == 0 ? "Male" : "Female")}");
+            
+            if (Studio_BetterPenetration.GetConfigAutoTarget != null)
+            {
+                try
+                {
+                    bool isMale = ChaControl.sex == 0;
+                    var result = Studio_BetterPenetration.GetConfigAutoTarget(isMale);
+                    UnityEngine.Debug.Log($"BetterPenetration: cfg result = {result}");
+                    return result;
+                }
+                catch (System.Exception ex)
+                {
+                    UnityEngine.Debug.LogWarning($"BetterPenetration: Failed to read cfg: {ex.Message}");
+                }
+            }
+            else
+            {
+                UnityEngine.Debug.LogWarning("BetterPenetration: GetConfigAutoTarget delegate is null!");
+            }
+#endif
+            UnityEngine.Debug.Log($"BetterPenetration: Using default value {DefaultDanAutoTarget}");
+            return DefaultDanAutoTarget;
+        }
+
         protected override void OnCardBeingSaved(GameMode currentGameMode)
         {
             PluginData data = new PluginData { version = 1 };
@@ -106,6 +135,7 @@ namespace Core_BetterPenetration
             bool enableBellyBulge = false;
             float bellyBulgeScale = 1.0f;
 
+            // 步驟1: 先載入scene data
             if (data != null)
             {
                 if (data.data.TryGetValue("Enabled", out var Enabled))
@@ -126,8 +156,11 @@ namespace Core_BetterPenetration
                 if (data.data.TryGetValue("ColliderLengthScale", out var ColliderLengthScale))
                     colliderLengthScale = (float)ColliderLengthScale;
 
+                // 載入scene data中的Auto-Target設定
                 if (data.data.TryGetValue("DanAutoTarget", out var DanAutoTarget))
+                {
                     autoTarget = (ControllerOptions.AutoTarget)DanAutoTarget;
+                }
 
                 if (data.data.TryGetValue("MaxPush", out var MaxPush))
                     maxPush = (float)MaxPush;
@@ -146,6 +179,23 @@ namespace Core_BetterPenetration
 
                 if (data.data.TryGetValue("BellyBulgeScale", out var BellyBulgeScale))
                     bellyBulgeScale = (float)BellyBulgeScale;
+            }
+
+            // 步驟2: 每次場景載入時都讀取最新的cfg設定
+            UnityEngine.Debug.Log("BetterPenetration: Scene loading - reading fresh config values");
+            
+            // ConfigEntry 會自動讀取檔案中的最新值，不需要強制重新載入
+            ControllerOptions.AutoTarget configAutoTarget = GetDefaultAutoTargetFromConfig();
+            UnityEngine.Debug.Log($"BetterPenetration: Fresh configAutoTarget from cfg = {configAutoTarget}, scene data autoTarget = {autoTarget}");
+            
+            if (configAutoTarget != ControllerOptions.AutoTarget.None)
+            {
+                autoTarget = configAutoTarget;
+                UnityEngine.Debug.Log($"BetterPenetration: Using fresh cfg Auto-Target = {configAutoTarget}, overriding scene data");
+            }
+            else
+            {
+                UnityEngine.Debug.Log($"BetterPenetration: Config is SD, using scene data Auto-Target = {autoTarget}");
             }
 
             danOptions = new DanOptions(colliderRadiusScale, colliderLengthScale, lengthSquish, girthSquish, squishThreshold, false, 10.0f);
@@ -310,7 +360,7 @@ namespace Core_BetterPenetration
                 return;
 
             if (controllerOptions == null)
-                controllerOptions = new ControllerOptions(DefaultDanAutoTarget);
+                controllerOptions = new ControllerOptions(GetDefaultAutoTargetFromConfig());
 
             if (danOptions == null)
                 danOptions = new DanOptions(DefaultColliderRadiusScale, DefaultColliderLengthScale, DefaultLengthSquish, DefaultGirthSquish, DefaultSquishThreshold, false, 2.0f);
@@ -608,16 +658,58 @@ namespace Core_BetterPenetration
             get
             {
                 if (danAgent == null || controllerOptions == null || !danTargetsValid)
-                    return (int)DefaultDanAutoTarget;
+                {
+                    var defaultTarget = GetDefaultAutoTargetFromConfig();
+                    return ConvertAutoTargetToUIIndex(defaultTarget);
+                }
 
-                return (int)controllerOptions.danAutoTarget;
+                return ConvertAutoTargetToUIIndex(controllerOptions.danAutoTarget);
             }
             set
             {
                 if (danAgent == null || !danTargetsValid)
                     return;
 
-                controllerOptions.danAutoTarget = (ControllerOptions.AutoTarget)value;
+                controllerOptions.danAutoTarget = ConvertUIIndexToAutoTarget(value);
+            }
+        }
+
+        // 將 AutoTarget enum 轉換為 UI dropdown index
+        // UI: ["Off", "Vaginal", "Anal", "Oral"] -> indices 0,1,2,3
+        // Enum: [None=0, Off=1, Vaginal=2, Anal=3, Oral=4]
+        private int ConvertAutoTargetToUIIndex(ControllerOptions.AutoTarget autoTarget)
+        {
+            switch (autoTarget)
+            {
+                case ControllerOptions.AutoTarget.Off:
+                    return 0; // "Off"
+                case ControllerOptions.AutoTarget.Vaginal:
+                    return 1; // "Vaginal"
+                case ControllerOptions.AutoTarget.Anal:
+                    return 2; // "Anal"
+                case ControllerOptions.AutoTarget.Oral:
+                    return 3; // "Oral"
+                case ControllerOptions.AutoTarget.None:
+                default:
+                    return 0; // 預設為 "Off"
+            }
+        }
+
+        // 將 UI dropdown index 轉換為 AutoTarget enum
+        private ControllerOptions.AutoTarget ConvertUIIndexToAutoTarget(int index)
+        {
+            switch (index)
+            {
+                case 0:
+                    return ControllerOptions.AutoTarget.Off; // "Off"
+                case 1:
+                    return ControllerOptions.AutoTarget.Vaginal; // "Vaginal"
+                case 2:
+                    return ControllerOptions.AutoTarget.Anal; // "Anal"
+                case 3:
+                    return ControllerOptions.AutoTarget.Oral; // "Oral"
+                default:
+                    return ControllerOptions.AutoTarget.Off; // 預設為 Off
             }
         }
 

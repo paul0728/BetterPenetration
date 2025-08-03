@@ -5,6 +5,7 @@ namespace Core_BetterPenetration
     {
         internal enum AutoTarget
         {
+            None,   // 使用場景設定
             Off,
             Vaginal,
             Anal,

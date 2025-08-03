@@ -28,7 +28,7 @@ namespace Core_BetterPenetration
 #endif
     public class Studio_BetterPenetration : BaseUnityPlugin
     {
-        public const string GUID = "com.animal42069.studiobetterpenetration";
+        public const string GUID = "com.animal42069.core.studiobetterpenetration";
         internal const string PluginName = "Studio Better Penetration";
         public const string VERSION = Constants.PluginVersion;
         internal const string BEHAVIOR = "BetterPenetrationController";
@@ -38,9 +38,17 @@ namespace Core_BetterPenetration
 		internal static bool reloadConstraints = false;
         internal static int updateCount = 0;
         internal static int resetDelay = 0;
+        internal static BaseUnityPlugin studioPlugin;
+        internal static System.Func<bool, ControllerOptions.AutoTarget> GetConfigAutoTarget;
 
-        internal void Main()
+        public static void Initialize(BaseUnityPlugin plugin)
         {
+            studioPlugin = plugin;
+        }
+
+        internal void Awake()
+        {
+            UnityEngine.Debug.Log("Studio_BetterPenetration: Awake called");
             CharacterApi.RegisterExtraBehaviour<BetterPenetrationController>(BEHAVIOR);
 
             harmony = new Harmony("Studio_BetterPenetration");
