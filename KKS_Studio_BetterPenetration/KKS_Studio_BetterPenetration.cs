@@ -161,7 +161,7 @@ namespace KKS_Studio_BetterPenetration
         {
             try
             {
-                var configPath = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "com.animal42069.studiobetterpenetration.cfg");
+                var configPath = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "com.animal42069.kks.studiobetterpenetration.cfg");
                 
                 if (!System.IO.File.Exists(configPath))
                 {

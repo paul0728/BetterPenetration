@@ -161,7 +161,7 @@ namespace HS2_Studio_BetterPenetration
         {
             try
             {
-                var configPath = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "com.animal42069.studiobetterpenetration.cfg");
+                var configPath = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "com.animal42069.hs2.studiobetterpenetration.cfg");
                 
                 if (!System.IO.File.Exists(configPath))
                 {
